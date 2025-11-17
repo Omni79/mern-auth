@@ -2,10 +2,10 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import userModel from "../models/userModel.js";
 import transporter from "../config/nodemailer.js";
-import {
-  EMAIL_VERIFY_TEMPLATE,
-  PASSWORD_RESET_TEMPLATE,
-} from "../config/emailTemplate.js";
+// import {
+//   EMAIL_VERIFY_TEMPLATE,
+//   PASSWORD_RESET_TEMPLATE,
+// } from "../config/emailTemplate.js";
 
 export const register = async (req, res) => {
   const { name, email, password } = req.body;
@@ -104,6 +104,13 @@ export const logout = async (req, res) => {
 export const sendVerifyOtp = async (req, res) => {
   try {
     const { userId } = req.body;
+
+    // ✅ Debug: Check environment variables
+    // console.log("📧 Email Config Check:");
+    // console.log("SENDER_EMAIL:", process.env.SENDER_EMAIL);
+    // console.log("SMTP_USER:", process.env.SMTP_USER);
+    // console.log("SMTP_PASS:", process.env.SMTP_PASS ? "✅ Set" : "❌ Missing");
+
     const user = await userModel.findById(userId);
 
     if (!user) {
@@ -120,20 +127,29 @@ export const sendVerifyOtp = async (req, res) => {
 
     await user.save();
 
+    // console.log("✅ OTP saved to database:", otp);
+    // console.log("📬 Sending email to:", user.email);
+
     const mailoption = {
       from: process.env.SENDER_EMAIL,
       to: user.email,
       subject: "Account Verification OTP",
-      // text: `Your OTP is ${otp}. Verify your account using this OTP.`,
-      html: EMAIL_VERIFY_TEMPLATE.replace("{{otp}}", otp).replace(
-        "{{email}}",
-        user.email
-      ),
+      text: `Your OTP is ${otp}. Verify your account using this OTP.`,
     };
 
-    await transporter.sendMail(mailoption);
+    const info = await transporter.sendMail(mailoption);
+
+    // console.log("✅ Email sent successfully!");
+    // console.log("Message ID:", info.messageId);
+    // console.log("Response:", info.response);
+
     res.json({ success: true, message: "Verification OTP Sent on Email" });
   } catch (error) {
+    // console.error("❌ Email sending error:");
+    // console.error("Error message:", error.message);
+    // console.error("Error code:", error.code);
+    // console.error("Full error:", error);
+
     res.json({ success: false, message: error.message });
   }
 };
@@ -200,11 +216,11 @@ export const sendResetOtp = async (req, res) => {
       from: process.env.SENDER_EMAIL,
       to: user.email,
       subject: "Password Reset OTP",
-      // text: `Your OTP for resetting your password is ${otp}. Use this to proceed with resetting your password.`,
-      html: PASSWORD_RESET_TEMPLATE.replace("{{otp}}", otp).replace(
-        "{{email}}",
-        user.email
-      ),
+      text: `Your OTP for resetting your password is ${otp}. Use this to proceed with resetting your password.`,
+      // html: PASSWORD_RESET_TEMPLATE.replace("{{otp}}", otp).replace(
+      //   "{{email}}",
+      //   user.email
+      // ),
     };
 
     await transporter.sendMail(mailoption);
